@@ -85,6 +85,8 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.data.apple.BuddyState
+import me.kavishdevar.librepods.core.data.headtracking.headRotation
+import me.kavishdevar.librepods.core.devices.AirPodsModel
 import me.kavishdevar.librepods.core.utils.HeadTracking
 import me.kavishdevar.librepods.core.utils.PostureTracker
 import me.kavishdevar.librepods.data.app.ColorStyle
@@ -227,7 +229,7 @@ fun HeadTrackingScreen(
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
-                PitchYawRatePlot()
+                PitchYawRatePlot(uiState.metadata.model)
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -352,7 +354,7 @@ fun HeadTrackingScreen(
 
 
 @Composable
-private fun PitchYawRatePlot() {
+private fun PitchYawRatePlot(model: AirPodsModel) {
     val report by HeadTracking.motionReport.collectAsState()
     val maxPoints = 100
     val points = remember { mutableStateListOf<Pair<Float, Float>>() }
@@ -363,9 +365,7 @@ private fun PitchYawRatePlot() {
         val q = r.quaternion
         if (q.size == 4 && q[0] == 0f && q[1] == 0f && q[2] == 0f && q[3] == 1f) return@LaunchedEffect
 
-        val (rx, ry, rz) = r.rotationRate
-        val pitchRate = rz
-        val yawRate = (rx * 0.78f) + (ry * 0.62f)
+        val (pitchRate, yawRate) = r.headRotation(model)
 
         points.add(Pair(yawRate, pitchRate))
         if (points.size > maxPoints) {

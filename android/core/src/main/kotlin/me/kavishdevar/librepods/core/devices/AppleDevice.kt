@@ -326,7 +326,7 @@ class AppleDevice(
     // TODO: multiple callbacks
     fun detectHeadGestures(callback: (Boolean) -> Unit) {
         if (state.value.headTrackingState != BuddyState.ACTIVE) startHeadTracking()
-        val started = gestureDetector.startDetection(HeadTracking.motionReport, callback)
+        val started = gestureDetector.startDetection(HeadTracking.motionReport, metadata.value.model, callback)
         if (!started) {
             Log.w(TAG, "Failed to start gesture detection, probably because already running.")
         }

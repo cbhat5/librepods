@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.kavishdevar.librepods.core.data.apple.AppleMotionReport
+import me.kavishdevar.librepods.core.data.headtracking.headRotation
+import me.kavishdevar.librepods.core.devices.AirPodsModel
 import kotlin.math.abs
 
 class GestureDetector {
@@ -64,6 +66,7 @@ class GestureDetector {
 
     fun startDetection(
         motionReports: StateFlow<AppleMotionReport?>,
+        model: AirPodsModel,
         callback: (Boolean) -> Unit
     ): Boolean {
         if (isRunning) return false
@@ -74,7 +77,7 @@ class GestureDetector {
 
         processingJob = CoroutineScope(Dispatchers.Default).launch {
             motionReports.filterNotNull().collect { report ->
-                val result = processReport(report)
+                val result = processReport(report, model)
                 if (result != null) {
                     withContext(Dispatchers.Main) {
                         GestureFeedback.playConfirmation(result)
@@ -95,17 +98,14 @@ class GestureDetector {
         processingJob = null
     }
 
-    private fun processReport(report: AppleMotionReport): Boolean? {
+    private fun processReport(report: AppleMotionReport, model: AirPodsModel): Boolean? {
         if (!isRunning || report.dropped) return null
 
         val q = report.quaternion
         if (q[0] == 0f && q[1] == 0f && q[2] == 0f && q[3] == 1f) return null
 
         val now = report.sensorTimestampUs.toLong() / 1000L
-        val (rx, ry, rz) = report.rotationRate
-
-        val vertVel = rz
-        val horizVel = (rx * 0.78f) + (ry * 0.62f)
+        val (vertVel, horizVel) = report.headRotation(model)
 
         if (extremes.isNotEmpty() && (now - extremes.last().timestampMs) > GESTURE_TIMEOUT_MS) {
             extremes.clear()
